@@ -9,6 +9,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: VENDORVERSE
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 21
@@ -17,5 +31,9 @@ jobs:
           java-version: "21"
           distribution: "temurin"
           cache: "maven"
-      - name: Compile and package
-        run: chmod +x mvnw && ./mvnw -B clean compile test-compile
+      - name: Build and test with Maven
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/VENDORVERSE
+          DB_USERNAME: postgres
+          DB_PASSWORD: ci_password
+        run: chmod +x mvnw && ./mvnw -B clean test
